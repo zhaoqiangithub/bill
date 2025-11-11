@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run ios:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs:*)",
+      "Bash(pkill -f:*)",
+      "Bash(grep:*)",
+      "Bash(curl:*)",
+      "Bash(timeout 60 npx expo start:*)",
+      "Bash(tail:*)",
+      "Bash(npm install expo-linear-gradient)",
+      "Bash(npm install)",
+      "Bash(npm install:*)",
+      "Bash(npx:*)",
+      "Bash(ls:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

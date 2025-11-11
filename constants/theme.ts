@@ -5,8 +5,8 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+const tintColorLight = '#f472b6'; // pink-400
+const tintColorDark = '#38bdf8'; // sky-400
 
 export const Colors = {
   light: {
@@ -16,6 +16,10 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
+    primary: {
+      pink: '#f472b6',
+      sky: '#38bdf8',
+    },
   },
   dark: {
     text: '#ECEDEE',
@@ -24,6 +28,10 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
+    primary: {
+      pink: '#f472b6',
+      sky: '#38bdf8',
+    },
   },
 };
 
