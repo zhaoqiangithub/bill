@@ -6,9 +6,10 @@ import {
   Text,
   TouchableOpacity,
   RefreshControl,
+  TextInput,
 } from 'react-native';
 import { Link } from 'expo-router';
-import { Search, Plus, Bell } from 'lucide-react-native';
+import { Search, Plus, Bell, X } from 'lucide-react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAccountStore } from '@/store/useAccountStore';
@@ -22,6 +23,7 @@ export default function IndexScreen() {
   const colorScheme = useColorScheme();
   const [refreshing, setRefreshing] = useState(false);
   const [dbInitialized, setDbInitialized] = useState(false);
+  const [searchVisible, setSearchVisible] = useState(false);
 
   const {
     accounts,
@@ -34,8 +36,11 @@ export default function IndexScreen() {
     transactions,
     totalIncome,
     totalExpenses,
+    searchQuery,
     fetchTransactions,
+    searchTransactions,
     fetchTotals,
+    setSearchQuery,
     loading: transactionsLoading,
   } = useTransactionStore();
 
@@ -55,23 +60,65 @@ export default function IndexScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchAccounts(), fetchTransactions(10), fetchTotals()]);
+    if (searchQuery) {
+      await Promise.all([fetchAccounts(), searchTransactions(searchQuery, 10), fetchTotals()]);
+    } else {
+      await Promise.all([fetchAccounts(), fetchTransactions(10), fetchTotals()]);
+    }
     setRefreshing(false);
   };
 
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    if (query.trim()) {
+      searchTransactions(query.trim(), 10);
+    } else {
+      fetchTransactions(10);
+    }
+  };
+
+  const toggleSearch = () => {
+    setSearchVisible(!searchVisible);
+    if (searchVisible) {
+      setSearchQuery('');
+      fetchTransactions(10);
+    }
+  };
+
   const userEmail = 'user@example.com';
+  const styles = getStyles(colorScheme);
 
   return (
     <ThemedView style={styles.container}>
       <View style={styles.header}>
-        <View>
-          <ThemedText style={styles.greeting}>你好，</ThemedText>
-          <ThemedText style={styles.email}>{userEmail}</ThemedText>
+        <View style={{ flex: 1 }}>
+          <ThemedText style={styles.greeting} numberOfLines={1}>你好，</ThemedText>
+          <ThemedText style={styles.email} numberOfLines={1}>{userEmail}</ThemedText>
         </View>
-        <TouchableOpacity style={styles.searchButton}>
-          <Search size={24} color={Colors[colorScheme ?? 'light'].icon} />
+        <TouchableOpacity style={styles.searchButton} onPress={toggleSearch}>
+          {searchVisible ? <X size={24} color={Colors[colorScheme ?? 'light'].icon} /> : <Search size={24} color={Colors[colorScheme ?? 'light'].icon} />}
         </TouchableOpacity>
       </View>
+
+      {searchVisible && (
+        <View style={styles.searchContainer}>
+          <View style={styles.searchInputContainer}>
+            <Search size={20} color={Colors[colorScheme ?? 'light'].icon} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="搜索分类或描述..."
+              placeholderTextColor="#adb5bd"
+              value={searchQuery}
+              onChangeText={handleSearch}
+            />
+            {searchQuery ? (
+              <TouchableOpacity onPress={() => handleSearch('')}>
+                <X size={20} color={Colors[colorScheme ?? 'light'].icon} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+      )}
 
       <ScrollView
         style={styles.content}
@@ -85,7 +132,7 @@ export default function IndexScreen() {
       >
         <View style={styles.balanceCard}>
           <ThemedText style={styles.balanceLabel}>总余额</ThemedText>
-          <ThemedText style={styles.balanceAmount}>
+          <ThemedText style={styles.balanceAmount} numberOfLines={1}>
             {formatCurrency(totalBalance)}
           </ThemedText>
           <View style={styles.statsRow}>
@@ -106,16 +153,19 @@ export default function IndexScreen() {
         </View>
 
         <View style={styles.sectionHeader}>
-          <ThemedText style={styles.sectionTitle}>最近账单</ThemedText>
-          <Link href="/bills">
-            <ThemedText style={styles.seeAll}>查看全部</ThemedText>
-          </Link>
+          <ThemedText style={styles.sectionTitle}>
+            {searchQuery ? `搜索结果 (${transactions.length})` : '最近账单'}
+          </ThemedText>
         </View>
 
         {transactions.length === 0 ? (
           <View style={styles.emptyState}>
-            <ThemedText style={styles.emptyText}>暂无账单记录</ThemedText>
-            <ThemedText style={styles.emptySubtext}>点击右下角按钮添加账单</ThemedText>
+            <ThemedText style={styles.emptyText}>
+              {searchQuery ? '未找到匹配的账单记录' : '暂无账单记录'}
+            </ThemedText>
+            <ThemedText style={styles.emptySubtext}>
+              {searchQuery ? '尝试使用其他关键词搜索' : '点击右下角按钮添加账单'}
+            </ThemedText>
           </View>
         ) : (
           <View style={styles.transactionsList}>
@@ -127,10 +177,10 @@ export default function IndexScreen() {
                   </Text>
                 </View>
                 <View style={styles.transactionInfo}>
-                  <ThemedText style={styles.transactionCategory}>
+                  <ThemedText style={styles.transactionCategory} numberOfLines={1}>
                     {transaction.category}
                   </ThemedText>
-                  <ThemedText style={styles.transactionDate}>
+                  <ThemedText style={styles.transactionDate} numberOfLines={1}>
                     {formatDate(transaction.date)}
                   </ThemedText>
                 </View>
@@ -139,6 +189,7 @@ export default function IndexScreen() {
                     styles.transactionAmount,
                     { color: transaction.type === 'income' ? '#51cf66' : '#ff6b6b' },
                   ]}
+                  numberOfLines={1}
                 >
                   {transaction.type === 'income' ? '+' : '-'}
                   {formatCurrency(transaction.amount)}
@@ -158,7 +209,7 @@ export default function IndexScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colorScheme: string | null | undefined) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -182,9 +233,27 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f1f3f5',
+    backgroundColor: colorScheme === 'dark' ? '#2d3748' : '#f1f3f5',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  searchContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colorScheme === 'dark' ? '#2d3748' : '#f1f3f5',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    color: Colors[(colorScheme ?? 'light') as 'light' | 'dark'].text,
   },
   content: {
     flex: 1,
@@ -200,7 +269,7 @@ const styles = StyleSheet.create({
     color: '#868e96',
   },
   balanceAmount: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: '700',
     marginTop: 8,
   },
@@ -300,7 +369,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    bottom: 90,
+    bottom: 100,
     width: 56,
     height: 56,
     borderRadius: 28,

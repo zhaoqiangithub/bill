@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { router, Stack } from 'expo-router';
-import { X, Calendar, DollarSign } from 'lucide-react-native';
+import { X, Calendar, DollarSign, UtensilsCrossed, Car, ShoppingBag, Gamepad2, HeartPulse, GraduationCap, Zap, Home, Plane, MoreHorizontal, Briefcase, Gift, TrendingUp, Laptop, Heart, Wallet } from 'lucide-react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAccountStore } from '@/store/useAccountStore';
@@ -41,6 +41,27 @@ export default function AddTransactionModal() {
   }, [accounts]);
 
   const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  const getCategoryIcon = (iconName: string) => {
+    const iconMap: { [key: string]: any } = {
+      'UtensilsCrossed': UtensilsCrossed,
+      'Car': Car,
+      'ShoppingBag': ShoppingBag,
+      'Gamepad2': Gamepad2,
+      'HeartPulse': HeartPulse,
+      'GraduationCap': GraduationCap,
+      'Zap': Zap,
+      'Home': Home,
+      'Plane': Plane,
+      'MoreHorizontal': MoreHorizontal,
+      'Briefcase': Briefcase,
+      'Gift': Gift,
+      'TrendingUp': TrendingUp,
+      'Laptop': Laptop,
+      'Heart': Heart,
+    };
+    return iconMap[iconName] || MoreHorizontal;
+  };
 
   const handleSubmit = async () => {
     if (!amount || !category || !accountId) {
@@ -151,7 +172,10 @@ export default function AddTransactionModal() {
                 ]}
                 onPress={() => setCategory(cat.name)}
               >
-                <Text style={styles.categoryIcon}>💰</Text>
+                {React.createElement(getCategoryIcon(cat.icon), {
+                  size: 24,
+                  color: category === cat.name ? '#fff' : cat.color,
+                })}
                 <ThemedText
                   style={[
                     styles.categoryText,
@@ -177,7 +201,10 @@ export default function AddTransactionModal() {
                 ]}
                 onPress={() => setAccountId(account.id || 0)}
               >
-                <Text style={styles.accountIcon}>💰</Text>
+                <Wallet
+                  size={24}
+                  color={accountId === account.id ? '#fff' : Colors[colorScheme ?? 'light'].tint}
+                />
                 <ThemedText
                   style={[
                     styles.accountName,

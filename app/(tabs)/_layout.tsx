@@ -3,6 +3,7 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import type { ColorSchemeName } from 'react-native';
+import { ProtectedRoute } from '@/components/protected-route';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -28,44 +29,46 @@ export default function TabLayout() {
   const styles = getStyles(colorScheme);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Tabs
-        screenOptions={{
-          tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-          headerShown: false,
-          tabBarButton: HapticTab,
-        }}>
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: '首页',
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="statistics"
-          options={{
-            title: '统计',
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="chart.bar" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="wallet"
-          options={{
-            title: '钱包',
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="creditcard" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: '个人资料',
-            tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
-          }}
-        />
-      </Tabs>
-      <FloatingActionButton colorScheme={colorScheme} />
-    </View>
+    <ProtectedRoute>
+      <View style={{ flex: 1 }}>
+        <Tabs
+          screenOptions={{
+            tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+            headerShown: false,
+            tabBarButton: HapticTab,
+          }}>
+          <Tabs.Screen
+            name="index"
+            options={{
+              title: '首页',
+              tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="statistics"
+            options={{
+              title: '统计',
+              tabBarIcon: ({ color }) => <IconSymbol size={28} name="chart.bar" color={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="wallet"
+            options={{
+              title: '钱包',
+              tabBarIcon: ({ color }) => <IconSymbol size={28} name="creditcard" color={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="profile"
+            options={{
+              title: '个人资料',
+              tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
+            }}
+          />
+        </Tabs>
+        <FloatingActionButton colorScheme={colorScheme} />
+      </View>
+    </ProtectedRoute>
   );
 }
 
@@ -73,7 +76,7 @@ const getStyles = (colorScheme: ColorSchemeName) => StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    bottom: 90,
+    bottom: 100,
     width: 56,
     height: 56,
     borderRadius: 28,

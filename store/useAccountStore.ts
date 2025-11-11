@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Account } from '../db/sqlite/schema';
 import { addAccount, getAccounts, updateAccount, deleteAccount, getTotalBalance } from '../db/sqlite/database';
+import { useAuthStore } from './useAuthStore';
 
 interface AccountState {
   accounts: Account[];
@@ -8,7 +9,7 @@ interface AccountState {
   loading: boolean;
   error: string | null;
   fetchAccounts: () => Promise<void>;
-  addNewAccount: (account: Omit<Account, 'id' | 'created_at'>) => Promise<void>;
+  addNewAccount: (account: Omit<Account, 'id' | 'user_id' | 'created_at'>) => Promise<void>;
   updateExistingAccount: (id: number, updates: Partial<Account>) => Promise<void>;
   removeAccount: (id: number) => Promise<void>;
   fetchTotalBalance: () => Promise<void>;
@@ -21,9 +22,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   error: null,
 
   fetchAccounts: async () => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      const accounts = await getAccounts();
+      const accounts = await getAccounts(user.id);
       set({ accounts, loading: false });
       await get().fetchTotalBalance();
     } catch (error) {
@@ -32,9 +36,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   },
 
   addNewAccount: async (account) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      await addAccount(account);
+      await addAccount(user.id, account);
       await get().fetchAccounts();
     } catch (error) {
       set({ error: (error as Error).message, loading: false });
@@ -52,9 +59,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   },
 
   removeAccount: async (id) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      await deleteAccount(id);
+      await deleteAccount(user.id, id);
       await get().fetchAccounts();
     } catch (error) {
       set({ error: (error as Error).message, loading: false });
@@ -62,8 +72,11 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   },
 
   fetchTotalBalance: async () => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     try {
-      const total = await getTotalBalance();
+      const total = await getTotalBalance(user.id);
       set({ totalBalance: total });
     } catch (error) {
       set({ error: (error as Error).message });

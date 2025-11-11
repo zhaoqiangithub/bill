@@ -13,7 +13,8 @@
       "Bash(npm install)",
       "Bash(npm install:*)",
       "Bash(npx:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "Bash(cat:*)"
     ],
     "deny": [],
     "ask": []

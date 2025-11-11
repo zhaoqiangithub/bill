@@ -3,12 +3,14 @@ import { Transaction } from '../db/sqlite/schema';
 import {
   addTransaction,
   getTransactions,
+  searchTransactions,
   getTransactionsByAccount,
   updateTransaction,
   deleteTransaction,
   getTotalIncome,
   getTotalExpenses,
 } from '../db/sqlite/database';
+import { useAuthStore } from './useAuthStore';
 
 interface TransactionState {
   transactions: Transaction[];
@@ -16,13 +18,16 @@ interface TransactionState {
   totalExpenses: number;
   loading: boolean;
   error: string | null;
+  searchQuery: string;
   fetchTransactions: (limit?: number) => Promise<void>;
+  searchTransactions: (query: string, limit?: number) => Promise<void>;
   fetchTransactionsByAccount: (accountId: number) => Promise<void>;
-  addNewTransaction: (transaction: Omit<Transaction, 'id' | 'created_at'>) => Promise<void>;
+  addNewTransaction: (transaction: Omit<Transaction, 'id' | 'user_id' | 'created_at'>) => Promise<void>;
   updateExistingTransaction: (id: number, updates: Partial<Transaction>) => Promise<void>;
   removeTransaction: (id: number) => Promise<void>;
   fetchTotals: () => Promise<void>;
   refreshData: () => Promise<void>;
+  setSearchQuery: (query: string) => void;
 }
 
 export const useTransactionStore = create<TransactionState>((set, get) => ({
@@ -31,11 +36,28 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   totalExpenses: 0,
   loading: false,
   error: null,
+  searchQuery: '',
 
   fetchTransactions: async (limit) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      const transactions = await getTransactions(limit);
+      const transactions = await getTransactions(user.id, limit);
+      set({ transactions, loading: false });
+    } catch (error) {
+      set({ error: (error as Error).message, loading: false });
+    }
+  },
+
+  searchTransactions: async (query, limit) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
+    set({ loading: true, error: null, searchQuery: query });
+    try {
+      const transactions = await searchTransactions(user.id, query, limit);
       set({ transactions, loading: false });
     } catch (error) {
       set({ error: (error as Error).message, loading: false });
@@ -43,9 +65,12 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   },
 
   fetchTransactionsByAccount: async (accountId) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      const transactions = await getTransactionsByAccount(accountId);
+      const transactions = await getTransactionsByAccount(user.id, accountId);
       set({ transactions, loading: false });
     } catch (error) {
       set({ error: (error as Error).message, loading: false });
@@ -53,9 +78,12 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   },
 
   addNewTransaction: async (transaction) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      await addTransaction(transaction);
+      await addTransaction(user.id, transaction);
       await get().refreshData();
     } catch (error) {
       set({ error: (error as Error).message, loading: false });
@@ -73,9 +101,12 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   },
 
   removeTransaction: async (id) => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     set({ loading: true, error: null });
     try {
-      await deleteTransaction(id);
+      await deleteTransaction(user.id, id);
       await get().refreshData();
     } catch (error) {
       set({ error: (error as Error).message, loading: false });
@@ -83,10 +114,13 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   },
 
   fetchTotals: async () => {
+    const { user } = useAuthStore.getState();
+    if (!user?.id) return;
+
     try {
       const [income, expenses] = await Promise.all([
-        getTotalIncome(),
-        getTotalExpenses(),
+        getTotalIncome(user.id),
+        getTotalExpenses(user.id),
       ]);
       set({ totalIncome: income, totalExpenses: expenses });
     } catch (error) {
@@ -97,5 +131,9 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   refreshData: async () => {
     await get().fetchTransactions();
     await get().fetchTotals();
+  },
+
+  setSearchQuery: (query) => {
+    set({ searchQuery: query });
   },
 }));

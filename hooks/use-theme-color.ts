@@ -4,7 +4,7 @@
  */
 
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme } from '@/components/theme-provider';
 
 type ColorName = keyof typeof Colors.light & keyof typeof Colors.dark;
 
@@ -12,12 +12,12 @@ export function useThemeColor(
   props: { light?: string; dark?: string },
   colorName: ColorName extends 'primary' ? never : ColorName
 ): string {
-  const theme = useColorScheme() ?? 'light';
-  const colorFromProps = props[theme];
+  const { effectiveTheme } = useAppTheme();
+  const colorFromProps = props[effectiveTheme];
 
   if (colorFromProps) {
     return colorFromProps;
   } else {
-    return Colors[theme][colorName] as string;
+    return Colors[effectiveTheme][colorName] as string;
   }
 }

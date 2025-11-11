@@ -8,21 +8,44 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Link } from 'expo-router';
-import { Plus, Wallet as WalletIcon } from 'lucide-react-native';
+import { Plus, Wallet as WalletIcon, Trash2 } from 'lucide-react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAccountStore } from '@/store/useAccountStore';
+import { Alert } from 'react-native';
 import { formatCurrency } from '@/utils/format';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function WalletScreen() {
   const colorScheme = useColorScheme();
-  const { accounts, totalBalance, fetchAccounts, loading } = useAccountStore();
+  const { accounts, totalBalance, fetchAccounts, loading, removeAccount } = useAccountStore();
 
   useEffect(() => {
     fetchAccounts();
   }, []);
+
+  const handleDeleteAccount = (accountId: number, accountName: string) => {
+    Alert.alert(
+      '删除账户',
+      `确定要删除账户"${accountName}"吗？此操作不可撤销。`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '删除',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await removeAccount(accountId);
+              Alert.alert('成功', '账户已删除');
+            } catch (error) {
+              Alert.alert('错误', '删除账户失败');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   return (
     <ThemedView style={styles.container}>
@@ -50,7 +73,7 @@ export default function WalletScreen() {
             <WalletIcon size={32} color="#fff" />
           </View>
           <ThemedText style={styles.balanceLabel}>总余额</ThemedText>
-          <ThemedText style={styles.balanceAmount}>
+          <ThemedText style={styles.balanceAmount} numberOfLines={1}>
             {formatCurrency(totalBalance)}
           </ThemedText>
         </View>
@@ -72,16 +95,24 @@ export default function WalletScreen() {
                   <Text style={styles.iconText}>💰</Text>
                 </View>
                 <View style={styles.accountInfo}>
-                  <ThemedText style={styles.accountName}>
+                  <ThemedText style={styles.accountName} numberOfLines={1}>
                     {account.name}
                   </ThemedText>
-                  <ThemedText style={styles.accountDate}>
+                  <ThemedText style={styles.accountDate} numberOfLines={1}>
                     创建于 {new Date(account.created_at || '').toLocaleDateString('zh-CN')}
                   </ThemedText>
                 </View>
-                <ThemedText style={styles.accountBalance}>
-                  {formatCurrency(account.balance)}
-                </ThemedText>
+                <View style={styles.accountRight}>
+                  <ThemedText style={styles.accountBalance} numberOfLines={1}>
+                    {formatCurrency(account.balance)}
+                  </ThemedText>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => handleDeleteAccount(account.id || 0, account.name)}
+                  >
+                    <Trash2 size={20} color="#ff6b6b" />
+                  </TouchableOpacity>
+                </View>
               </View>
             ))}
           </View>
@@ -186,9 +217,18 @@ const styles = StyleSheet.create({
     color: '#868e96',
     marginTop: 2,
   },
+  accountRight: {
+    alignItems: 'flex-end',
+    gap: 8,
+  },
   accountBalance: {
     fontSize: 18,
     fontWeight: '600',
+  },
+  deleteButton: {
+    padding: 8,
+    borderRadius: 16,
+    backgroundColor: '#fff5f5',
   },
   emptyState: {
     alignItems: 'center',
