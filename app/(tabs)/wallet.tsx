@@ -51,7 +51,7 @@ export default function WalletScreen() {
     <ThemedView style={styles.container}>
       <View style={styles.header}>
         <ThemedText style={styles.title}>钱包</ThemedText>
-        <Link href="/add-account" asChild>
+        <Link href="/(modals)/add-account" asChild>
           <TouchableOpacity style={styles.addButton}>
             <Plus size={24} color={Colors[colorScheme ?? 'light'].tint} />
           </TouchableOpacity>
@@ -73,7 +73,7 @@ export default function WalletScreen() {
             <WalletIcon size={32} color="#fff" />
           </View>
           <ThemedText style={styles.balanceLabel}>总余额</ThemedText>
-          <ThemedText style={styles.balanceAmount} numberOfLines={1}>
+          <ThemedText style={styles.balanceAmount}>
             {formatCurrency(totalBalance)}
           </ThemedText>
         </View>
@@ -169,9 +169,10 @@ const styles = StyleSheet.create({
     color: '#868e96',
   },
   balanceAmount: {
-    fontSize: 36,
+    fontSize: 28,
     fontWeight: '700',
     marginTop: 8,
+    flexWrap: 'wrap',
   },
   sectionHeader: {
     paddingHorizontal: 20,

@@ -8,8 +8,8 @@ import {
   RefreshControl,
   TextInput,
 } from 'react-native';
-import { Link } from 'expo-router';
-import { Search, Plus, Bell, X } from 'lucide-react-native';
+import { Link, useRouter } from 'expo-router';
+import { Search, Plus, Bell, X, LogOut } from 'lucide-react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAccountStore } from '@/store/useAccountStore';
@@ -20,6 +20,7 @@ import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function IndexScreen() {
+  const router = useRouter();
   const colorScheme = useColorScheme();
   const [refreshing, setRefreshing] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
@@ -27,7 +28,10 @@ export default function IndexScreen() {
   const {
     user,
     isAuthenticated,
+    needsEmailVerification,
     initializeAuth,
+    logout,
+    checkEmailVerification,
   } = useAuthStore();
 
   const {
@@ -51,16 +55,35 @@ export default function IndexScreen() {
 
   useEffect(() => {
     initializeApp();
+    return () => {
+      // Cleanup will be handled by the store
+    };
   }, []);
 
   const initializeApp = async () => {
     try {
       await initializeAuth();
-      if (isAuthenticated) {
+      if (isAuthenticated && !needsEmailVerification) {
         await Promise.all([fetchAccounts(), fetchTransactions(10), fetchTotals()]);
       }
     } catch (error) {
       console.error('Failed to initialize app:', error);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      router.replace('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
+  const handleEmailVerificationCheck = async () => {
+    const confirmed = await checkEmailVerification();
+    if (confirmed && isAuthenticated) {
+      await Promise.all([fetchAccounts(), fetchTransactions(10), fetchTotals()]);
     }
   };
 
@@ -98,10 +121,43 @@ export default function IndexScreen() {
     return (
       <ThemedView style={styles.container}>
         <View style={styles.header}>
-          <ThemedText style={styles.greeting}>未登录</ThemedText>
+          <ThemedText style={styles.greeting}>欢迎使用账单管家</ThemedText>
         </View>
         <View style={styles.emptyState}>
+          <Text style={styles.emptyIcon}>💰</Text>
           <ThemedText style={styles.emptyText}>请先登录以查看账单记录</ThemedText>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={() => router.push('/login')}
+          >
+            <Text style={styles.loginButtonText}>前往登录</Text>
+          </TouchableOpacity>
+        </View>
+      </ThemedView>
+    );
+  }
+
+  if (needsEmailVerification) {
+    return (
+      <ThemedView style={styles.container}>
+        <View style={styles.header}>
+          <ThemedText style={styles.greeting}>邮箱验证</ThemedText>
+        </View>
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyIcon}>📧</Text>
+          <ThemedText style={styles.emptyText}>请先验证您的邮箱</ThemedText>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={handleEmailVerificationCheck}
+          >
+            <Text style={styles.loginButtonText}>检查验证状态</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.linkButton}
+            onPress={() => router.push('/login')}
+          >
+            <Text style={styles.linkButtonText}>前往登录页面</Text>
+          </TouchableOpacity>
         </View>
       </ThemedView>
     );
@@ -114,9 +170,14 @@ export default function IndexScreen() {
           <ThemedText style={styles.greeting} numberOfLines={1}>你好，</ThemedText>
           <ThemedText style={styles.email} numberOfLines={1}>{userEmail}</ThemedText>
         </View>
-        <TouchableOpacity style={styles.searchButton} onPress={toggleSearch}>
-          {searchVisible ? <X size={24} color={Colors[colorScheme ?? 'light'].icon} /> : <Search size={24} color={Colors[colorScheme ?? 'light'].icon} />}
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.searchButton} onPress={toggleSearch}>
+            {searchVisible ? <X size={24} color={Colors[colorScheme ?? 'light'].icon} /> : <Search size={24} color={Colors[colorScheme ?? 'light'].icon} />}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <LogOut size={24} color={Colors[colorScheme ?? 'light'].icon} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {searchVisible && (
@@ -151,7 +212,7 @@ export default function IndexScreen() {
       >
         <View style={styles.balanceCard}>
           <ThemedText style={styles.balanceLabel}>总余额</ThemedText>
-          <ThemedText style={styles.balanceAmount} numberOfLines={1}>
+          <ThemedText style={styles.balanceAmount}>
             {formatCurrency(totalBalance)}
           </ThemedText>
           <View style={styles.statsRow}>
@@ -179,12 +240,25 @@ export default function IndexScreen() {
 
         {transactions.length === 0 ? (
           <View style={styles.emptyState}>
+            <Text style={styles.emptyIcon}>{searchQuery ? '🔍' : (accounts.length === 0 ? '🏦' : '📝')}</Text>
             <ThemedText style={styles.emptyText}>
-              {searchQuery ? '未找到匹配的账单记录' : '暂无账单记录'}
+              {searchQuery ? '未找到匹配的账单记录' : accounts.length === 0 ? '欢迎使用账单管家！' : '暂无账单记录'}
             </ThemedText>
             <ThemedText style={styles.emptySubtext}>
-              {searchQuery ? '尝试使用其他关键词搜索' : '点击右下角按钮添加账单'}
+              {searchQuery
+                ? '尝试使用其他关键词搜索'
+                : accounts.length === 0
+                ? '请先添加您的第一个账户，然后开始记录账单'
+                : '点击右下角按钮添加账单'}
             </ThemedText>
+            {accounts.length === 0 && (
+              <TouchableOpacity
+                style={styles.primaryButton}
+                onPress={() => router.push('/(modals)/add-account')}
+              >
+                <Text style={styles.primaryButtonText}>添加账户</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           <View style={styles.transactionsList}>
@@ -219,7 +293,7 @@ export default function IndexScreen() {
         )}
       </ScrollView>
 
-      <Link href="/add-transaction" asChild>
+      <Link href="/(modals)/add-transaction" asChild>
         <TouchableOpacity style={styles.fab}>
           <Plus size={32} color="#fff" />
         </TouchableOpacity>
@@ -248,7 +322,19 @@ const getStyles = (colorScheme: string | null | undefined) => StyleSheet.create(
     color: '#868e96',
     marginTop: 4,
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
   searchButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colorScheme === 'dark' ? '#2d3748' : '#f1f3f5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoutButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -288,9 +374,10 @@ const getStyles = (colorScheme: string | null | undefined) => StyleSheet.create(
     color: '#868e96',
   },
   balanceAmount: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '700',
     marginTop: 8,
+    flexWrap: 'wrap',
   },
   statsRow: {
     flexDirection: 'row',
@@ -372,18 +459,69 @@ const getStyles = (colorScheme: string | null | undefined) => StyleSheet.create(
     fontWeight: '600',
   },
   emptyState: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 40,
   },
+  emptyIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
   emptyText: {
     fontSize: 16,
     color: '#868e96',
+    marginBottom: 24,
+    textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
     color: '#adb5bd',
     marginTop: 8,
+    textAlign: 'center',
+  },
+  loginButton: {
+    backgroundColor: Colors.light.tint,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  loginButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  linkButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  linkButtonText: {
+    fontSize: 14,
+    color: Colors.light.tint,
+    textDecorationLine: 'underline',
+  },
+  primaryButton: {
+    backgroundColor: Colors.light.tint,
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginTop: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  primaryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   fab: {
     position: 'absolute',

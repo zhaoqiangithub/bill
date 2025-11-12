@@ -9,6 +9,7 @@ import {
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useTransactionStore } from '@/store/useTransactionStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react-native';
@@ -17,11 +18,14 @@ type TimeRange = 'week' | 'month' | 'year';
 
 export default function StatisticsScreen() {
   const [timeRange, setTimeRange] = useState<TimeRange>('month');
+  const { user } = useAuthStore();
   const { transactions, fetchTransactions, loading } = useTransactionStore();
 
   useEffect(() => {
-    fetchTransactions();
-  }, []);
+    if (user?.id) {
+      fetchTransactions();
+    }
+  }, [user]);
 
   const getFilteredTransactions = () => {
     const now = new Date();
@@ -338,6 +342,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#212529',
+    flexWrap: 'wrap',
   },
   trendContainer: {
     paddingHorizontal: 20,

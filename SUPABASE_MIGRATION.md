@@ -22,11 +22,37 @@ This provides better security and is the standard for cloud authentication syste
 
 #### 2. Authentication System
 - **Previous**: Custom authentication with local password hashing
-- **Current**: Supabase Auth (built-in email/password authentication)
+- **Current**: Supabase Auth (built-in email/password authentication with advanced features)
 
 #### 3. Database Location
 - **Previous**: Local SQLite database on device
 - **Current**: Cloud-based PostgreSQL on Supabase
+
+#### 4. New Authentication Features
+
+**Email Verification:**
+- Automatic email verification on registration
+- Resend verification email functionality
+- Email verification status tracking
+- User-friendly verification screen
+
+**Password Reset:**
+- Forgot password feature
+- Password reset via email
+- Secure password update flow
+
+**Session Management:**
+- Persistent sessions across app restarts
+- Automatic token refresh
+- Auth state listeners for real-time updates
+- Cleanup of auth subscriptions
+
+**Enhanced UX:**
+- Loading states for all auth operations
+- Clear error messages
+- Multiple auth modes in single screen (login/register/forgot-password/verification)
+- Logout button in main screen
+- Email verification check button
 
 ## 📁 New File Structure
 
@@ -224,11 +250,56 @@ If you have existing SQLite data, you would need to migrate it manually:
 ### Logs
 Check console logs for detailed error messages from Supabase operations.
 
+## 🔐 Email Verification Setup
+
+### Important Note
+Due to React Native's limitations with URL callbacks, email verification requires manual setup in Supabase Dashboard.
+
+### Quick Fix for Development
+To disable email verification during development:
+
+1. Go to [Supabase Dashboard](https://supabase.com/dashboard)
+2. Select your project: `gixbssqzgpqyxvjkhzrs`
+3. Navigate to **Authentication** → **Settings**
+4. Under **User Signups**, disable **Enable email confirmations**
+5. Save changes
+
+This allows users to register and login immediately without email verification.
+
+### Full Email Verification Setup
+For production use, see [EMAIL_VERIFICATION_SETUP.md](./EMAIL_VERIFICATION_SETUP.md) for detailed configuration instructions.
+
+## 🛠️ Troubleshooting
+
+### Common Issue: Email Verification Link Expired
+If you see this error when clicking email verification links:
+```
+error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired
+```
+
+**Solution:** Configure correct Site URL in Supabase Dashboard:
+1. Go to **Authentication** → **URL Configuration**
+2. Set **Site URL** to your app's URL
+3. Or disable email verification for development (see above)
+
 ## 📚 Resources
 
 - [Supabase Documentation](https://supabase.com/docs)
 - [Supabase React Native Guide](https://supabase.com/docs/guides/getting-started/quickstarts/react-native)
 - [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+- [Email Verification Setup Guide](./EMAIL_VERIFICATION_SETUP.md)
+- [UI Fixes Report](./UI_FIXES.md)
+
+## 📱 UI 优化记录
+
+### Recent Fixes (2025-11-12)
+- Fixed balance display truncation on all pages
+- Improved error messages for duplicate email registration
+- Fixed navigation routes for modals
+- Enhanced user guidance for new users
+- Optimized button styles and layouts
+- Fixed statistics page user data filtering
+- Improved empty state displays
 
 ---
 
