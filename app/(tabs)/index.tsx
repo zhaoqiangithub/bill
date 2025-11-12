@@ -9,7 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import { Link, useRouter } from 'expo-router';
-import { Search, Plus, Bell, X, LogOut } from 'lucide-react-native';
+import { Search, Bell, X, LogOut } from 'lucide-react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAccountStore } from '@/store/useAccountStore';
@@ -292,12 +292,6 @@ export default function IndexScreen() {
           </View>
         )}
       </ScrollView>
-
-      <Link href="/(modals)/add-transaction" asChild>
-        <TouchableOpacity style={styles.fab}>
-          <Plus size={32} color="#fff" />
-        </TouchableOpacity>
-      </Link>
     </ThemedView>
   );
 }
@@ -368,16 +362,19 @@ const getStyles = (colorScheme: string | null | undefined) => StyleSheet.create(
     padding: 24,
     borderRadius: 16,
     backgroundColor: '#f8f9fa',
+    width: '100%',
   },
   balanceLabel: {
     fontSize: 16,
     color: '#868e96',
   },
   balanceAmount: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: '700',
     marginTop: 8,
     flexWrap: 'wrap',
+    maxWidth: '100%',
+    lineHeight: 38,
   },
   statsRow: {
     flexDirection: 'row',
@@ -522,21 +519,5 @@ const getStyles = (colorScheme: string | null | undefined) => StyleSheet.create(
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
-  },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 100,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.light.tint,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
   },
 });

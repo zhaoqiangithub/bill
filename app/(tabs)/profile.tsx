@@ -5,6 +5,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useRouter } from 'expo-router';
+import { Colors } from '@/constants/theme';
 
 export default function ProfileScreen() {
   const { user, logout } = useAuthStore();
@@ -111,6 +112,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
+    borderWidth: 2,
+    borderColor: Colors.light.tint,
   },
   avatar: {
     fontSize: 40,

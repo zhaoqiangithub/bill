@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#f8f9fa',
     alignItems: 'center',
+    width: '100%',
   },
   balanceIcon: {
     width: 64,
@@ -169,10 +170,12 @@ const styles = StyleSheet.create({
     color: '#868e96',
   },
   balanceAmount: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: '700',
     marginTop: 8,
     flexWrap: 'wrap',
+    maxWidth: '100%',
+    lineHeight: 38,
   },
   sectionHeader: {
     paddingHorizontal: 20,

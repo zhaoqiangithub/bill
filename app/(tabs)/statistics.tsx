@@ -323,6 +323,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
+    minWidth: 0,
   },
   incomeCard: {
     backgroundColor: '#e7f5ff',
@@ -339,10 +340,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   overviewAmount: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
     color: '#212529',
     flexWrap: 'wrap',
+    textAlign: 'center',
   },
   trendContainer: {
     paddingHorizontal: 20,
@@ -473,6 +475,7 @@ const styles = StyleSheet.create({
   transactionAmount: {
     fontSize: 16,
     fontWeight: '600',
+    flexWrap: 'wrap',
   },
   emptyState: {
     alignItems: 'center',

@@ -1,15 +1,12 @@
 import { supabase } from '@/lib/supabase';
 import { Account, Transaction, TABLES } from './schema';
 
-const getCurrentUserId = async (): Promise<number> => {
+const getCurrentUserId = async (): Promise<string> => {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
     throw new Error('用户未登录');
   }
-  // Extract numeric ID from the UUID string
-  // Since we're using UUID as primary key in auth.users, we need to map it
-  // For now, we'll use the UUID directly as string
-  throw new Error('使用 Supabase 时需要将 user_id 改为使用 UUID');
+  return user.id;
 };
 
 // Account operations
@@ -166,14 +163,30 @@ export const addTransaction = async (
 
     // 更新账户余额
     const balanceChange = transaction.type === 'income' ? transaction.amount : -transaction.amount;
+
+    // 获取当前账户余额
+    const { data: accountData, error: fetchAccountError } = await supabase
+      .from(TABLES.ACCOUNTS)
+      .select('balance')
+      .eq('id', transaction.account_id)
+      .single();
+
+    if (fetchAccountError || !accountData) {
+      console.error('Failed to fetch account balance:', fetchAccountError);
+      throw new Error('获取账户余额失败');
+    }
+
+    const newBalance = (accountData.balance || 0) + balanceChange;
+
+    // 更新账户余额
     const { error: updateError } = await supabase
       .from(TABLES.ACCOUNTS)
-      .update({ balance: supabase.rpc('balance_add', { acc_id: transaction.account_id, amount: balanceChange }) })
+      .update({ balance: newBalance })
       .eq('id', transaction.account_id);
 
     if (updateError) {
       console.error('Failed to update account balance:', updateError);
-      // We'll handle this more gracefully in production
+      throw new Error('更新账户余额失败');
     }
 
     return data.id;
@@ -294,13 +307,30 @@ export const deleteTransaction = async (userId: string, id: number): Promise<voi
 
     // 恢复账户余额
     const balanceChange = transaction.type === 'income' ? -transaction.amount : transaction.amount;
+
+    // 获取当前账户余额
+    const { data: accountData, error: fetchAccountError } = await supabase
+      .from(TABLES.ACCOUNTS)
+      .select('balance')
+      .eq('id', transaction.account_id)
+      .single();
+
+    if (fetchAccountError || !accountData) {
+      console.error('Failed to fetch account balance:', fetchAccountError);
+      throw new Error('获取账户余额失败');
+    }
+
+    const newBalance = (accountData.balance || 0) + balanceChange;
+
+    // 更新账户余额
     const { error: updateError } = await supabase
       .from(TABLES.ACCOUNTS)
-      .update({ balance: supabase.rpc('balance_add', { acc_id: transaction.account_id, amount: balanceChange }) })
+      .update({ balance: newBalance })
       .eq('id', transaction.account_id);
 
     if (updateError) {
       console.error('Failed to update account balance:', updateError);
+      throw new Error('更新账户余额失败');
     }
   } catch (error) {
     console.error('Failed to delete transaction:', error);

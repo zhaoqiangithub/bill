@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
+import { Link } from 'expo-router';
 import type { ColorSchemeName } from 'react-native';
 import { ProtectedRoute } from '@/components/protected-route';
 
@@ -13,14 +14,11 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 function FloatingActionButton({ colorScheme }: { colorScheme: ColorSchemeName }) {
   const styles = getStyles(colorScheme);
   return (
-    <TouchableOpacity
-      style={styles.fab}
-      onPress={() => {
-        console.log('Add new transaction');
-      }}
-    >
-      <ThemedText style={styles.fabText}>+</ThemedText>
-    </TouchableOpacity>
+    <Link href="/(modals)/add-transaction" asChild>
+      <TouchableOpacity style={styles.fab}>
+        <ThemedText style={styles.fabText}>+</ThemedText>
+      </TouchableOpacity>
+    </Link>
   );
 }
 
