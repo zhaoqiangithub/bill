@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ThemedText } from './themed-text';
-import { Account } from '@/db/sqlite/schema';
+import { Account } from '@/db/supabase/schema';
 import { formatCurrency } from '@/utils/format';
 
 interface AccountItemProps {

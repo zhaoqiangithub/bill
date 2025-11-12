@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { loginUser, registerUser, getUserById } from '@/db/sqlite/auth';
-import { User } from '@/db/sqlite/schema';
+import { loginUser, registerUser, getCurrentUser, signOut, updateUserProfile } from '@/db/supabase/auth';
+import { User } from '@/db/supabase/schema';
 
 interface AuthStore {
   user: User | null;
@@ -21,13 +21,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   initializeAuth: async () => {
     try {
-      const userIdStr = await AsyncStorage.getItem('@user_id');
-      if (userIdStr) {
-        const userId = parseInt(userIdStr, 10);
-        const user = await getUserById(userId);
-        if (user) {
-          set({ user, isAuthenticated: true });
-        }
+      const user = await getCurrentUser();
+      if (user) {
+        set({ user, isAuthenticated: true });
       }
     } catch (error) {
       console.error('Failed to initialize auth:', error);
@@ -39,8 +35,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   login: async (email: string, password: string) => {
     try {
       const user = await loginUser(email, password);
-      await AsyncStorage.setItem('@user_id', user.id!.toString());
-      set({ user, isAuthenticated: true });
+      if (user) {
+        set({ user, isAuthenticated: true });
+      }
     } catch (error) {
       console.error('Login failed:', error);
       throw error;
@@ -49,10 +46,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   register: async (name: string, email: string, password: string) => {
     try {
-      const userId = await registerUser({ name, email, password });
-      const user = await getUserById(userId);
+      await registerUser({ name, email, password });
+      const user = await loginUser(email, password);
       if (user) {
-        await AsyncStorage.setItem('@user_id', user.id!.toString());
         set({ user, isAuthenticated: true });
       }
     } catch (error) {
@@ -63,7 +59,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   logout: async () => {
     try {
-      await AsyncStorage.removeItem('@user_id');
+      await signOut();
       set({ user: null, isAuthenticated: false });
     } catch (error) {
       console.error('Logout failed:', error);
@@ -78,8 +74,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         throw new Error('用户未登录');
       }
 
-      // This would need to be implemented in auth.ts
-      // For now, just update local state
+      await updateUserProfile(updates);
       set({ user: { ...user, ...updates } });
     } catch (error) {
       console.error('Failed to update profile:', error);

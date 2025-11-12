@@ -14,7 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAccountStore } from '@/store/useAccountStore';
 import { useTransactionStore } from '@/store/useTransactionStore';
-import { initDatabase } from '@/db/sqlite/database';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -22,8 +22,13 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 export default function IndexScreen() {
   const colorScheme = useColorScheme();
   const [refreshing, setRefreshing] = useState(false);
-  const [dbInitialized, setDbInitialized] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
+
+  const {
+    user,
+    isAuthenticated,
+    initializeAuth,
+  } = useAuthStore();
 
   const {
     accounts,
@@ -50,9 +55,10 @@ export default function IndexScreen() {
 
   const initializeApp = async () => {
     try {
-      await initDatabase();
-      setDbInitialized(true);
-      await Promise.all([fetchAccounts(), fetchTransactions(10), fetchTotals()]);
+      await initializeAuth();
+      if (isAuthenticated) {
+        await Promise.all([fetchAccounts(), fetchTransactions(10), fetchTotals()]);
+      }
     } catch (error) {
       console.error('Failed to initialize app:', error);
     }
@@ -85,8 +91,21 @@ export default function IndexScreen() {
     }
   };
 
-  const userEmail = 'user@example.com';
+  const userEmail = user?.email || 'user@example.com';
   const styles = getStyles(colorScheme);
+
+  if (!isAuthenticated) {
+    return (
+      <ThemedView style={styles.container}>
+        <View style={styles.header}>
+          <ThemedText style={styles.greeting}>未登录</ThemedText>
+        </View>
+        <View style={styles.emptyState}>
+          <ThemedText style={styles.emptyText}>请先登录以查看账单记录</ThemedText>
+        </View>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={styles.container}>

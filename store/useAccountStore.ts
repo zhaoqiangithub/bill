@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { Account } from '../db/sqlite/schema';
-import { addAccount, getAccounts, updateAccount, deleteAccount, getTotalBalance } from '../db/sqlite/database';
+import { Account } from '../db/supabase/schema';
+import { addAccount, getAccounts, updateAccount, deleteAccount, getTotalBalance } from '../db/supabase/database';
 import { useAuthStore } from './useAuthStore';
 
 interface AccountState {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ThemedText } from './themed-text';
-import { Transaction } from '@/db/sqlite/schema';
+import { Transaction } from '@/db/supabase/schema';
 import { formatCurrency, formatDate } from '@/utils/format';
 
 interface TransactionItemProps {

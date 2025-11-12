@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Transaction } from '../db/sqlite/schema';
+import { Transaction } from '../db/supabase/schema';
 import {
   addTransaction,
   getTransactions,
@@ -9,7 +9,7 @@ import {
   deleteTransaction,
   getTotalIncome,
   getTotalExpenses,
-} from '../db/sqlite/database';
+} from '../db/supabase/database';
 import { useAuthStore } from './useAuthStore';
 
 interface TransactionState {
